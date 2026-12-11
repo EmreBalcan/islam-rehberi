@@ -1,7 +1,8 @@
-// v38: Afasi dışındaki kârîlerde kesintisiz ayet-ayet çalma (v37'nin yerine).
-// - Ses yine everyayah.com ayet dosyalarından gelir; vurgu her zaman o an çalan dosyanın ayetidir (kayma olmaz).
-// - İki gizli oynatıcı sırayla çalar: biri çalarken öteki sonraki ayeti tam yükleyip bekler, ayet bitince anında başlar.
-// - Karttaki çubuk tek bir ayeti değil bütün sureyi gösterir: toplam süre, ilerleme ve sure içinde ileri/geri sarma.
+// v39: Afasi dışındaki kârîler (v38'in yerine).
+// Asıl yol: mp3quran.net'in TEK PARÇA kaydı + ayet zamanlaması, ana oynatıcıda (Afasi gibi doğal geçişler).
+//   quran.com/everyayah Sudeys kaydı ayet ayet alınıp birleştirilmiş, geçişleri "eklenmiş" duyuluyordu.
+//   Vurgu currentTime ile saniyede 10 kez denetlenir.
+// Yedek yol (mp3quran'a ulaşılamazsa): v38'deki gibi everyayah ayet dosyaları, iki gizli oynatıcıyla kesintisiz.
 (function(){
 const $id=id=>document.getElementById(id),player=$id('quran-audio');
 if(!player)return;
@@ -104,7 +105,7 @@ async function estimate(s,own){
  }catch(_){}
 }
 
-function playAyahs(startAyah=1,continuous=true){
+function playPieces(startAyah=1,continuous=true){
  const s=chosenSurah();if(!s)return;
  const folder=folders[reciter()];if(!folder)return;
  document.querySelector('.quran-setup')?.classList.remove('open');
@@ -123,6 +124,65 @@ function playAyahs(startAyah=1,continuous=true){
  estimate(s,own);
  begin(0);
 }
+
+// ---- Tek parça kayıt (mp3quran) ----
+const mq={'ar.abdurrahmaansudais':[54,'abdulrahman-sudais/r1'],'ar.abdulbasitmurattal':[53,'abdulbasit-abdulsamad/r3'],'ar.husary':[118,'mahmoud-husary/r1'],'ar.minshawi':[112,'muhammad-minshawi/r1'],'yasser-surah':[92,'yasser-dosari/r1']};
+const timingCache=new Map();
+let M=null,mTimer=0;
+player.addEventListener('seeked',()=>tickM());
+async function getTiming(read,surah){
+ const key=`${read}:${surah}`;if(timingCache.has(key))return timingCache.get(key);
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+ try{
+  const r=await fetch(`https://www.mp3quran.net/api/v3/ayat_timing?surah=${surah}&read=${read}`,{signal:ctl.signal});if(!r.ok)throw Error(r.status);
+  const list=(await r.json()).filter(x=>x.ayah>=1).map(x=>({n:Number(x.ayah),from:x.start_time/1000,to:x.end_time/1000}));
+  timingCache.set(key,list);return list;
+ }finally{clearTimeout(to)}
+}
+function stopM(){if(!M)return;M=null;clearInterval(mTimer);mTimer=0;player.onended=player.onerror=null;player.pause();clearPlaying()}
+function ayahAt(t){const tm=M.times;if(t<tm[0].from)return 0;let lo=0,hi=tm.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(tm[mid].from<=t)lo=mid;else hi=mid-1}return tm[lo].n}
+function tickM(){
+ if(!M)return;
+ if(chosenSurah()?.number!==M.surah.number){stopM();return}
+ const t=player.currentTime;
+ if(M.stopAt!=null&&t>=M.stopAt){stopM();setStatus?.('Seçili ayetin okuması tamamlandı.');return}
+ const n=ayahAt(t);
+ if(n!==M.shown){
+  M.shown=n;
+  markPlaying(n===0?{n:1,basmala:M.surah.number!==1&&M.surah.number!==9}:{n});
+  setStatus?.(n===0?`${M.surah.name} Suresi: besmele okunuyor.`:`${M.surah.name} Suresi ${n}. ayet okunuyor.`);
+ }
+}
+function seekM(n){if(!M)return;const x=M.times.find(v=>v.n===n);if(!x)return;try{player.currentTime=x.from+0.01}catch(_){}M.shown=-1;if(player.paused)player.play().catch(()=>{});tickM()}
+async function playWhole(s,startAyah,continuous){
+ const cfg=mq[reciter()];if(!cfg)return false;
+ const [read,path]=cfg,own=++token;
+ stop();stopM();
+ setStatus?.(`${s.name} suresi hazırlanıyor…`);
+ let times;try{times=await getTiming(read,s.number)}catch(_){return own===token?false:true}
+ if(own!==token)return true;
+ if(times.length!==s.ayahs.length||times.some((x,i)=>x.n!==i+1))return false;
+ const url=`https://cdn.mp3quran.net/audio/${path}/${pad(s.number)}.mp3`;
+ const startAt=startAyah>1?times[startAyah-1].from+0.01:0;
+ M={own,surah:s,times,shown:-1,stopAt:continuous?null:times[startAyah-1].to};
+ player.ontimeupdate=null;player.hidden=false;
+ player.onended=()=>{if(M&&M.own===own){const name=M.surah.name;stopM();setStatus?.(`${name} suresi tamamlandı.`)}};
+ player.onerror=()=>{if(M&&M.own===own){stopM();playPieces(startAyah,continuous)}};
+ if(player.src!==url){player.src=url;player.load()}
+ const go=()=>{try{player.currentTime=startAt}catch(_){}};
+ player.readyState>=1?go():player.addEventListener('loadedmetadata',go,{once:true});
+ mTimer=setInterval(tickM,100);
+ try{await player.play()}catch(_){if(M&&M.own===own)setStatus?.('Ses başlatılamadı. Bağlantıyı denetleyip yeniden deneyin.')}
+ tickM();
+ return true;
+}
+async function playAyahs(startAyah=1,continuous=true){
+ const s=chosenSurah();if(!s)return;
+ document.querySelector('.quran-setup')?.classList.remove('open');
+ startAyah=Math.min(Math.max(1,Number(startAyah)||1),s.ayahs.length);
+ if(await playWhole(s,startAyah,continuous))return;
+ playPieces(startAyah,continuous);
+}
 function toggle(){
  if(!S?.el)return;
  if(S.el.paused)S.el.play().catch(()=>{});else S.el.pause();
@@ -131,13 +191,15 @@ function toggle(){
 
 // Afasi için eski (kesintisiz tam sure) oynatıcı aynen kalır.
 const previousFull=window.playFullSurahFromAyah;
-window.playFullSurahFromAyah=start=>usesAyahMode()?playAyahs(start,true):(stop(),player.hidden=false,previousFull?.(start));
+window.playFullSurahFromAyah=start=>usesAyahMode()?playAyahs(start,true):(stop(),stopM(),player.hidden=false,previousFull?.(start));
 
 const playButton=$id('play-arabic');
-if(playButton){const previousClick=playButton.onclick;playButton.onclick=e=>{if(usesAyahMode())return playAyahs(1,true);stop();player.hidden=false;return previousClick?.call(playButton,e)}}
+if(playButton){const previousClick=playButton.onclick;playButton.onclick=e=>{if(usesAyahMode())return playAyahs(1,true);stop();stopM();player.hidden=false;return previousClick?.call(playButton,e)}}
 
 // Ana oynatıcı (Afasi/Türkçe) başlarsa ayet oturumunu bitir.
 player.addEventListener('play',()=>{if(S)stop()});
+// Başka bir yol (Afasi/Türkçe) ana oynatıcının kaynağını değiştirirse tek parça oturumu bitir.
+player.addEventListener('loadstart',()=>{if(M&&!player.src.includes('cdn.mp3quran.net'))stopM()});
 
 // Ayet kartlarındaki düğmeler ve çubuk: eski dinleyicilerden (v14/v21) önce yakala.
 document.addEventListener('click',e=>{
@@ -149,6 +211,7 @@ document.addEventListener('click',e=>{
  const auto=$id('ayah-play-mode')?.value!=='manual';
  if(tg){
   const card=tg.closest('.verse'),n=Number(card?.id.split('-')[1]);
+  if(M&&M.surah.number===chosenSurah()?.number){if(M.shown===n){player.paused?player.play().catch(()=>{}):player.pause();return}if(M.stopAt==null){seekM(n);return}}
   if(S&&S.items[S.idx]?.n===n){toggle();return}
   if(S&&S.items.some(it=>it.n===n&&!it.basmala)){begin(S.items.findIndex(it=>it.n===n&&!it.basmala));return}
   playAyahs(n,auto);return;
@@ -176,5 +239,5 @@ document.addEventListener('change',e=>{
 document.addEventListener('pointerup',()=>{if(dragging)setTimeout(()=>{dragging=false},400)},true);
 
 // Kârî değişince çalan oynatmayı durdur, karışıklık olmasın.
-$id('arabic-reciter')?.addEventListener('change',()=>{token++;stop();player.pause();player.ontimeupdate=null});
+$id('arabic-reciter')?.addEventListener('change',()=>{token++;stop();stopM();player.pause();player.ontimeupdate=null});
 })();
