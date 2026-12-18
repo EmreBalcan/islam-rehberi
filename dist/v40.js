@@ -44,24 +44,6 @@ if(typeof syncPrayerNotification==='function'){
   await n.setPrayerNotification({mode:mode?.value||'next',times,schedule});
  };
 }
-// Bildirimin uygulama kapalıyken de güncel kalması için tek seferlik izin rehberi
-function waitReturn(){return new Promise(r=>{const f=()=>{if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',f);setTimeout(r,600)}};document.addEventListener('visibilitychange',f);setTimeout(()=>{document.removeEventListener('visibilitychange',f);r()},90000)})}
-async function notifSetup(){
- const n=native();if(!n?.getBatteryStatus)return;
- try{
-  const {ignoring}=await n.getBatteryStatus();
-  if(!ignoring&&confirm('1/2 · Pil kısıtlaması\n\nVakit bildiriminin her dakika güncellenmesi ve ezanın tam vaktinde gelmesi için İslam Rehberi\'nin pil kısıtlaması kaldırılmalı.\n\nAçılan pencerede "İzin ver"e basın.\n\nŞimdi açılsın mı?')){await n.requestBatteryExemption();await waitReturn()}
- }catch(_){}
- try{
-  if(!n.getAutostartInfo)return;
-  const {available}=await n.getAutostartInfo();
-  if(available&&confirm('2/2 · Otomatik başlatma\n\nTelefonunuz kapalı uygulamaların arka planda çalışmasını engelliyor. Bu yüzden bildirim güncellenmiyor ve telefon kapanıp açılınca kayboluyor.\n\nAçılacak ekranda listeden İslam Rehberi\'ni bulup anahtarını AÇIN, sonra geri gelin.\n\nŞimdi açılsın mı?'))await n.openAutostartSettings();
- }catch(_){}
-}
-window.notifSetup=notifSetup;
-$id('notify-enabled')?.addEventListener('change',e=>{if(e.target.checked)setTimeout(()=>{localStorage.setItem('notif-setup-v42','1');notifSetup()},1200)});
-setTimeout(()=>{if($id('notify-enabled')?.checked&&native()?.getAutostartInfo&&!localStorage.getItem('notif-setup-v42')){localStorage.setItem('notif-setup-v42','1');notifSetup()}},3000);
-
 // ---------- 2) Tema ----------
 function themeName(){return document.documentElement.classList.contains('dark')?'gece':'gunduz'}
 function applyThemeExtras(){

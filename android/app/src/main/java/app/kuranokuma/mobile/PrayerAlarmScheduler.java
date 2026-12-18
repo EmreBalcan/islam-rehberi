@@ -17,11 +17,12 @@ public final class PrayerAlarmScheduler {
 
     /** Bildirimler açıksa sıradaki vakte alarm kurar ve kalıcı bildirimi yeniler. */
     public static void refresh(Context context) {
-        if (!PrayerTimes.prefs(context).getBoolean("enabled", false)) { cancel(context); PrayerStatus.cancel(context); return; }
+        if (!PrayerTimes.prefs(context).getBoolean("enabled", false)) { cancel(context); PrayerService.stop(context); return; }
         PrayerTimes.Event next = PrayerTimes.next(context, System.currentTimeMillis() + 1000);
         if (next == null) return;
         schedule(context, next);
-        PrayerStatus.post(context, next);
+        PrayerService.start(context);
+        clearOldTicks(context);
     }
 
     static void schedule(Context context, PrayerTimes.Event e) {
@@ -41,6 +42,19 @@ public final class PrayerAlarmScheduler {
             }
         } catch (SecurityException ex) {
             manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, e.at, pi);
+        }
+    }
+
+    /** 2.5–2.6 sürümlerinin kurduğu dakikalık/yedek alarmları temizler (artık sistemin dakika sinyali kullanılıyor). */
+    private static void clearOldTicks(Context context) {
+        AlarmManager m = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (m == null) return;
+        android.content.ComponentName old = new android.content.ComponentName(context.getPackageName(), "app.kuranokuma.mobile.PrayerStatus$Tick");
+        String[] actions = {"app.kuranokuma.mobile.PRAYER_TICK", "app.kuranokuma.mobile.PRAYER_TICK_BACKUP"};
+        int[] codes = {7302, 7303};
+        for (int k = 0; k < 2; k++) {
+            PendingIntent pi = PendingIntent.getBroadcast(context, codes[k], new Intent(actions[k]).setComponent(old), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (pi != null) { m.cancel(pi); pi.cancel(); }
         }
     }
 
