@@ -104,9 +104,9 @@ public class IslamNativePlugin extends Plugin {
         HourlyVerseWidgetProvider.refreshAll(getContext());
         call.resolve();
     }
-    /** Uygulama teması değişince widget da aynı temaya geçer ("mushaf" veya "gece"). */
+    /** Uygulama teması değişince widget da aynı temaya geçer ("gunduz" veya "gece"). */
     @PluginMethod public void setAppTheme(PluginCall call) {
-        getContext().getSharedPreferences("hourly_widget", Context.MODE_PRIVATE).edit().putString("theme", call.getString("theme", "mushaf")).apply();
+        getContext().getSharedPreferences("hourly_widget", Context.MODE_PRIVATE).edit().putString("theme", call.getString("theme", "gunduz")).apply();
         HourlyVerseWidgetProvider.rerender(getContext());
         call.resolve();
     }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Mushaf teması: krem kâğıt, ince altın kenar -->
+<!-- Gündüz teması (açık): beyaz, açık gri-mavi geçiş, ince kenar -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="270" android:startColor="#FFFBF6EA" android:endColor="#FFF3EAD6" />
+    <gradient android:angle="270" android:startColor="#FFFFFFFF" android:endColor="#FFF1F4F9" />
     <corners android:radius="22dp" />
-    <stroke android:width="1dp" android:color="#FFE2D2AE" />
+    <stroke android:width="1dp" android:color="#FFDDE3EE" />
 </shape>

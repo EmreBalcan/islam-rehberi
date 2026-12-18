@@ -136,14 +136,14 @@ public class HourlyVerseWidgetProvider extends AppWidgetProvider {
         finally { if (connection != null) connection.disconnect(); }
     }
     private static void bind(Context context, RemoteViews views, String ref, String arabic, String turkish, boolean showArabic, boolean tafsir) {
-        // Tema: "mushaf" (krem + zümrüt) veya "gece" (lacivert + altın); uygulamadaki seçimle aynı.
-        boolean night = "gece".equals(context.getSharedPreferences("hourly_widget", Context.MODE_PRIVATE).getString("theme", "mushaf"));
+        // Tema: "gunduz" (beyaz + lacivert) veya "gece" (lacivert + altın); uygulamadaki seçimle aynı.
+        boolean night = "gece".equals(context.getSharedPreferences("hourly_widget", Context.MODE_PRIVATE).getString("theme", "gunduz"));
         views.setInt(R.id.widget_root, "setBackgroundResource", night ? R.drawable.widget_bg_gece : R.drawable.widget_bg_mushaf);
-        views.setTextColor(R.id.widget_label, night ? 0xFFD9B45A : 0xFF9A7428);
-        views.setTextColor(R.id.widget_ref, night ? 0xFFB9C3D3 : 0xFF5E6B5F);
-        views.setTextColor(R.id.widget_arabic, night ? 0xFFF4EBD5 : 0xFF0F4C3A);
-        views.setTextColor(R.id.widget_translation, night ? 0xFFD5DCE7 : 0xFF2E3A33);
-        views.setInt(R.id.widget_rule, "setBackgroundColor", night ? 0x55D9B45A : 0x66B8893B);
+        views.setTextColor(R.id.widget_label, night ? 0xFFD9B45A : 0xFFA9802B);
+        views.setTextColor(R.id.widget_ref, night ? 0xFFB9C3D3 : 0xFF64708A);
+        views.setTextColor(R.id.widget_arabic, night ? 0xFFF4EBD5 : 0xFF14254A);
+        views.setTextColor(R.id.widget_translation, night ? 0xFFD5DCE7 : 0xFF2A3550);
+        views.setInt(R.id.widget_rule, "setBackgroundColor", night ? 0x55D9B45A : 0x66A9802B);
         views.setTextViewText(R.id.widget_ref, ref); views.setTextViewText(R.id.widget_arabic, arabic);
         views.setViewVisibility(R.id.widget_arabic, showArabic ? View.VISIBLE : View.GONE);
         float arabicSize = arabic.length() > 220 ? 15f : arabic.length() > 140 ? 17f : arabic.length() > 80 ? 19f : 22f;

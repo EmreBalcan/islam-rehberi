@@ -1,7 +1,7 @@
 // v40:
 // 1) Namaz bildirimi: Android'e ~2 aylık vakit takvimi gönderilir (uygulama günlerce açılmasa da vakitler güncel kalır).
 //    Bildirim açılınca pil kısıtlaması varsa kaldırılması önerilir (bazı telefonlar alarmları geciktiriyor).
-// 2) Tema: açık = "Mushaf" (krem + yeşil), koyu = "Gece" (lacivert + altın); widget da aynı temaya geçer.
+// 2) Tema: açık = "Gündüz" (beyaz + lacivert + altın), koyu = "Gece" (lacivert + altın); widget da aynı temaya geçer.
 // 3) Kur'an dinleme çubuğu: altta sabit; "5/30" ayet sayacı, oynat/duraklat ve tek dokunuşla okuma ayarları.
 (function(){
 const $id=id=>document.getElementById(id);
@@ -55,11 +55,11 @@ $id('notify-enabled')?.addEventListener('change',e=>{
 });
 
 // ---------- 2) Tema ----------
-function themeName(){return document.documentElement.classList.contains('dark')?'gece':'mushaf'}
+function themeName(){return document.documentElement.classList.contains('dark')?'gece':'gunduz'}
 function applyThemeExtras(){
  const night=themeName()==='gece';
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content',night?'#0A1220':'#0D3D30');
- const btn=$id('theme');if(btn){btn.setAttribute('aria-label',night?'Mushaf (krem) temasına geç':'Gece (lacivert) temasına geç');btn.title=night?'Mushaf teması':'Gece teması'}
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',night?'#0A1220':'#13233D');
+ const btn=$id('theme');if(btn){btn.setAttribute('aria-label',night?'Gündüz temasına geç':'Gece temasına geç');btn.title=night?'Gündüz teması':'Gece teması'}
  native()?.setAppTheme?.({theme:themeName()}).catch?.(()=>{});
 }
 $id('theme')?.addEventListener('click',()=>setTimeout(applyThemeExtras,0));

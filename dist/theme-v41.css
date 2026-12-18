@@ -1,0 +1,136 @@
+/* v41 — İki tema ve şık açılır-kapanır oklar.
+   Açık tema  = "Gündüz": beyaz / açık gri-mavi zemin, lacivert, ince altın (Gece'nin gündüz hali).
+   Koyu tema  = "Gece":   gece mavisi zemin, altın vurgu, krem yazı.
+   Önceki stillerin (style-v32 ve öncesi) üzerine yazar; renkler değişkenlerden gelir. */
+
+:root{
+  color-scheme:light;
+  --bg:#F2F4F8; --panel:#FFFFFF; --panel2:#F5F7FB; --ink:#18233A; --muted:#64708A;
+  --line:#E1E6EF; --accent:#1F3C6B; --accent2:#E8EEF8; --gold:#A9802B;
+  --shadow:0 14px 36px rgba(24,35,58,.08); --shadow-soft:0 8px 22px rgba(24,35,58,.06);
+  --hero-a:#13233D; --hero-b:#24457A; --head-bg:rgba(17,31,54,.97); --on-accent:#fff;
+  --arabic:#14254A; --verse-bg:#FFFFFF; --playing-bg:#F1F5FC; --chev-bg:rgba(31,60,107,.07);
+}
+:root.dark{
+  color-scheme:dark;
+  --bg:#0A1220; --panel:#111C2E; --panel2:#16243A; --ink:#F2EAD7; --muted:#A3AEC0;
+  --line:#24344C; --accent:#D6AE52; --accent2:rgba(214,174,82,.14); --gold:#E3C06A;
+  --shadow:0 16px 40px rgba(0,0,0,.35); --shadow-soft:0 10px 26px rgba(0,0,0,.28);
+  --hero-a:#0C1829; --hero-b:#1B2F4E; --head-bg:rgba(9,17,30,.96); --on-accent:#17120A;
+  --arabic:#F6EBCF; --verse-bg:#111C2E; --playing-bg:#182A44; --chev-bg:rgba(214,174,82,.12);
+}
+
+html,body{background:var(--bg)!important;color:var(--ink)}
+
+/* Koyu yeşil sabit şeritler → temaya bağlı */
+header.topbar{background:var(--head-bg)!important;border-bottom:1px solid rgba(255,255,255,.06)}
+.hourly-verse{background:linear-gradient(135deg,var(--hero-a),var(--hero-b))!important;border:1px solid rgba(255,255,255,.06)}
+.page-heading{background:linear-gradient(100deg,var(--hero-a),var(--hero-b))!important}
+.home-hero{background:linear-gradient(105deg,color-mix(in srgb,var(--hero-a) 96%,transparent),color-mix(in srgb,var(--hero-b) 80%,transparent)),url('./menu-qibla.jpg') center 43%/cover!important}
+.dark .eyebrow,.hourly-verse .eyebrow,.home-hero .eyebrow,.page-heading .eyebrow{color:var(--gold)!important}
+
+/* Yüzeyler */
+.reader,.daily-board,#prayer-grid,.qibla-card,#dua-list,aside.app-drawer{background:var(--panel)!important}
+.quran-setup,.quran-setup.open,.reader-top,.drawer-apk-download,.category-tile{background:var(--panel)!important}
+#daily-content,.widget-settings,.notification-settings,.v17-player,.quran-setup-body select,.reader select{background:var(--panel2)!important}
+.status{background:var(--accent2)!important;color:var(--ink)!important}
+.bottom-nav{background:color-mix(in srgb,var(--panel) 94%,transparent)!important;border-top:1px solid var(--line);backdrop-filter:blur(10px)}
+
+/* Ayet kartları: mushaf sayfası gibi sakin */
+#verses .verse{background:var(--verse-bg)!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:none!important;transition:background .25s,border-color .25s,box-shadow .25s}
+#verses .verse .arabic{color:var(--arabic)!important}
+#verses .verse .translation{color:var(--ink)!important;opacity:.92}
+#verses .verse-heading>span:first-child{display:inline-grid;place-items:center;min-width:46px;height:26px;padding:0 9px;border-radius:13px;font-size:12px;font-weight:700;color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);border:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
+#verses .verse.is-playing{background:var(--playing-bg)!important;border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent2)!important}
+#verses .basmala-card{background:var(--panel2)!important;border:1px solid color-mix(in srgb,var(--gold) 40%,var(--line))!important}
+#verses .basmala-card .arabic{color:var(--arabic)!important}
+#verses .basmala-card.is-playing{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent2)!important}
+
+/* Gece temasında altın zemin üstünde koyu yazı */
+.dark .daily-board button.active,.dark .v17-toggle,.dark .v17-sound,.dark .download-button,.dark .primary-button,.dark .tab.active{color:var(--on-accent)!important}
+.dark .v17-toggle,.dark .v17-sound,.dark .primary-button,.dark .download-button{background:var(--accent)!important}
+
+/* ---- Şık açılır-kapanır ok (chevron) ---- */
+.hourly-toggle,.quran-setup-head i,.v17-fold-head b{
+  font-size:0!important;width:34px!important;height:34px!important;min-width:34px;padding:0!important;border-radius:50%!important;
+  display:inline-grid!important;place-items:center;flex:none;position:relative;transition:transform .28s cubic-bezier(.3,.7,.3,1),background .2s;
+  background:var(--chev-bg)!important;border:1px solid color-mix(in srgb,currentColor 14%,transparent)!important;color:inherit;
+}
+.hourly-toggle{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.18)!important;color:#fff!important}
+.hourly-toggle::before,.quran-setup-head i::before,.v17-fold-head b::before{
+  content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:translateY(-2px) rotate(45deg);border-radius:0 0 2px 0;
+}
+.hourly-verse:not(.collapsed) .hourly-toggle,.quran-setup.open .quran-setup-head i,.v17-fold.open .v17-fold-head b{transform:rotate(180deg)}
+.quran-setup-head:hover i,.v17-fold-head:hover b{background:var(--accent2)!important}
+
+/* ---- Kur'an dinleme çubuğu (v40.js) ---- */
+#listen-bar{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:40;display:none;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:18px;
+  background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+body.on-quran #listen-bar.ready{display:flex}
+#listen-bar button{border:0;cursor:pointer;font:inherit}
+#listen-bar .lb-settings{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:12px;background:var(--panel2);color:var(--ink);font-size:13px;font-weight:700}
+#listen-bar .lb-settings svg{width:16px;height:16px}
+#listen-bar .lb-info{flex:1;min-width:0;display:grid;line-height:1.2}
+#listen-bar .lb-info b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#listen-bar .lb-info small{font-size:12px;color:var(--muted)}
+#listen-bar .lb-count{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent)}
+#listen-bar .lb-progress{height:3px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}
+#listen-bar .lb-progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+#listen-bar .lb-play{width:42px;height:42px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+#listen-bar .lb-play svg{width:18px;height:18px}
+body.on-quran .reader{padding-bottom:84px}
+@media (min-width:801px){#listen-bar{left:auto;right:24px;bottom:24px;width:420px}}
+
+/* ================= v41: Okuma ayarları (yeni düzen) ================= */
+.quran-setup.qs{max-width:760px;margin-left:auto!important;margin-right:auto!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:var(--shadow-soft)!important;overflow:hidden;background:var(--panel)!important}
+.qs .quran-setup-head{display:flex!important;align-items:center;gap:12px;padding:14px 16px!important;cursor:pointer;background:transparent!important}
+.qs .qs-title{display:grid;gap:2px;min-width:0;flex:1;text-align:left}
+.qs .qs-title b{font-size:15px!important;color:var(--ink)}
+.qs .qs-summary{font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qs .qs-edit{flex:none;font-size:13px;font-weight:700;color:var(--accent);padding:7px 12px;border-radius:999px;background:var(--accent2)}
+.qs.open .qs-summary{display:none}
+.qs .quran-setup-body{padding:2px 16px 16px!important;border-top:1px solid var(--line)}
+.qs:not(.open) .quran-setup-body{display:none!important}
+.qs .qs-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;padding-top:14px}
+.qs .qs-wide{grid-column:1/-1}
+.qs .qs-field{display:grid;gap:6px;min-width:0}
+.qs .qs-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.qs .qs-select{position:relative;display:block;min-width:0;flex:1}
+.qs .qs-select select{appearance:none;-webkit-appearance:none;width:100%;height:44px;padding:0 38px 0 13px!important;border-radius:12px!important;border:1px solid var(--line)!important;background:var(--panel2)!important;color:var(--ink)!important;font:inherit;font-size:15px!important;font-weight:600!important;cursor:pointer;box-shadow:none!important;transition:border-color .2s,background .2s}
+.qs .qs-select select:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))!important}
+.qs .qs-select select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.qs .qs-select svg{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--muted);pointer-events:none}
+.qs .qs-reciter{display:flex;align-items:center;gap:10px}
+.qs .qs-reciter .reciter-photo{width:44px!important;height:44px!important;border-radius:50%!important;object-fit:cover;flex:none;border:2px solid color-mix(in srgb,var(--gold) 45%,transparent)!important;margin:0!important}
+.qs .qs-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}
+.qs .qs-seg button{display:grid;gap:1px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:center;transition:background .2s,color .2s,box-shadow .2s}
+.qs .qs-seg button small{font-size:11.5px;font-weight:500;color:var(--muted)}
+.qs .qs-seg button[aria-checked="true"]{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.08),0 0 0 1px var(--line);color:var(--accent)}
+.dark .qs .qs-seg button[aria-checked="true"]{background:var(--accent2);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+.qs .qs-hidden{display:none!important}
+.qs .qs-actions{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:16px;padding:0!important;border:0!important;background:none!important}
+.qs .qs-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:13px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:transform .1s,filter .2s;margin:0!important;width:100%}
+.qs .qs-actions button:active{transform:scale(.98)}
+.qs .qs-actions svg{width:18px;height:18px}
+.qs .qs-primary{background:var(--accent)!important;color:var(--on-accent)!important;border:0!important;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 28%,transparent)}
+.qs .qs-primary:hover{filter:brightness(1.07)}
+.qs .qs-secondary{background:var(--panel2)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+@media (max-width:600px){.qs .qs-grid{grid-template-columns:1fr}.qs .qs-actions{grid-template-columns:1fr 1fr}}
+
+/* ================= v41: Saatlik ayet kartı ================= */
+.hourly-verse{background:var(--panel)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:var(--shadow-soft)!important;position:relative;overflow:hidden;padding:0!important}
+.hourly-verse::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(var(--gold),color-mix(in srgb,var(--gold) 40%,transparent))}
+.hourly-verse>div:first-child{display:grid!important;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:14px;row-gap:2px;padding:14px 16px 14px 20px!important;cursor:pointer}
+.hourly-verse .hv-mark{grid-row:1/3;grid-column:1;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);border:1px solid color-mix(in srgb,var(--gold) 30%,transparent)}
+.hourly-verse .eyebrow{grid-row:1;grid-column:2;margin:0!important;font-size:11px!important;letter-spacing:.14em;color:var(--gold)!important}
+.hourly-verse #hourly-ref{grid-row:2;grid-column:2;font-size:16px!important;color:var(--ink)!important;margin:0!important}
+.hourly-verse .hourly-toggle{grid-row:1/3!important;grid-column:3!important;margin:0!important;width:32px!important;height:32px!important;min-width:32px;background:var(--chev-bg)!important;border:1px solid var(--line)!important;color:var(--muted)!important}
+/* Kapalıyken mealin ilk satırı önizleme olarak görünür */
+.hourly-verse.collapsed #hourly-tr{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;margin:-4px 20px 14px 76px!important;font-size:14px;color:var(--muted)!important;opacity:1}
+.hourly-verse:not(.collapsed) .hourly-body{padding:0 20px!important}
+.hourly-verse:not(.collapsed) #hourly-arabic{color:var(--arabic)!important;font-size:28px;line-height:1.9;text-align:center;margin:4px 0 10px!important}
+.hourly-verse:not(.collapsed) #hourly-tr{color:var(--ink)!important;font-size:16px;line-height:1.65;margin:0 0 14px!important;text-align:center}
+.hourly-verse #hourly-open{display:block;margin:0 auto 16px!important;padding:9px 16px!important;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--panel2)!important;color:var(--accent)!important;font-weight:700}
+.hourly-verse.collapsed #hourly-open,.hourly-verse.collapsed #hourly-arabic{display:none!important}
+@media (max-width:600px){.hourly-verse.collapsed #hourly-tr{margin-left:20px!important}}
