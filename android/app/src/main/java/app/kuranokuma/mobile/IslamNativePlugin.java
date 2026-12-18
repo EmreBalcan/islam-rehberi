@@ -92,6 +92,47 @@ public class IslamNativePlugin extends Plugin {
         } catch (Exception e) { call.reject("Pil ayarı açılamadı"); }
     }
 
+    // ---- Üretici "otomatik başlatma" izni (Xiaomi, Huawei, Oppo, Vivo...) ----
+    private static final String[][] AUTOSTART = {
+        {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+        {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+        {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"},
+        {"com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+        {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+        {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+        {"com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"},
+        {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+        {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+        {"com.letv.android.letvsafe", "com.letv.android.letvsafe.AutobootManageActivity"},
+        {"com.asus.mobilemanager", "com.asus.mobilemanager.autostart.AutoStartActivity"},
+    };
+    private Intent autostartIntent() {
+        for (String[] c : AUTOSTART) {
+            Intent i = new Intent().setComponent(new android.content.ComponentName(c[0], c[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (i.resolveActivity(getContext().getPackageManager()) != null) return i;
+        }
+        return null;
+    }
+    @PluginMethod public void getAutostartInfo(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("available", autostartIntent() != null);
+        o.put("brand", Build.MANUFACTURER);
+        call.resolve(o);
+    }
+    @PluginMethod public void openAutostartSettings(PluginCall call) {
+        try {
+            Intent i = autostartIntent();
+            if (i == null) i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            try {
+                getContext().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                call.resolve();
+            } catch (Exception e2) { call.reject("Ayar açılamadı"); }
+        }
+    }
+
     // ---- Widget ----
     @PluginMethod public void setWidgetPreferences(PluginCall call) {
         android.content.SharedPreferences.Editor e = getContext().getSharedPreferences("hourly_widget", Context.MODE_PRIVATE).edit()

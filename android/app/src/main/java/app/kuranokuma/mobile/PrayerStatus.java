@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.PowerManager;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
@@ -59,7 +60,7 @@ public final class PrayerStatus {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
-            .setShowWhen(false)
+            .setWhen(System.currentTimeMillis()).setShowWhen(false)
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -76,19 +77,46 @@ public final class PrayerStatus {
         return PendingIntent.getBroadcast(context, 7302, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    /**
+     * Ekran açıkken: tam dakikasında çalışan alarm (telefon zaten uyanık, ek pil harcamaz).
+     * Ekran kapalıyken: telefonu UYANDIRMAYAN alarm; ekran açıldığı an çalışır ve bildirim
+     * hemen güncellenir. Böylece ekran kapalıyken hiç pil harcanmaz.
+     */
     private static void scheduleTick(Context context, long at) {
         AlarmManager m = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (m == null) return;
         PendingIntent pi = tickIntent(context);
+        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        boolean screenOn = pm == null || pm.isInteractive();
+        boolean exact = Build.VERSION.SDK_INT < 31 || m.canScheduleExactAlarms();
         try {
-            if (Build.VERSION.SDK_INT < 31 || m.canScheduleExactAlarms()) m.setExact(AlarmManager.RTC, at, pi);
-            else m.set(AlarmManager.RTC, at, pi);
+            if (screenOn) {
+                if (exact) m.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                else m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            } else {
+                if (exact) m.setExact(AlarmManager.RTC, at, pi); else m.set(AlarmManager.RTC, at, pi);
+            }
         } catch (SecurityException e) { m.set(AlarmManager.RTC, at, pi); }
+        scheduleBackup(context, m);
+    }
+
+    /** Yedek: dakikalık zincir bir yerde koparsa (telefon süreci öldürdüyse) 15 dakikada bir, uyandırmadan yeniden başlatır. */
+    private static void scheduleBackup(Context context, AlarmManager m) {
+        Intent i = new Intent(context, Tick.class).setAction(TICK + "_BACKUP");
+        PendingIntent pi = PendingIntent.getBroadcast(context, 7303, i, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        if (pi != null) return;
+        pi = PendingIntent.getBroadcast(context, 7303, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        m.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + AlarmManager.INTERVAL_FIFTEEN_MINUTES,
+            AlarmManager.INTERVAL_FIFTEEN_MINUTES, pi);
     }
 
     static void cancel(Context context) {
         NotificationManagerCompat.from(context).cancel(ID);
         AlarmManager m = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (m != null) m.cancel(tickIntent(context));
+        if (m == null) return;
+        m.cancel(tickIntent(context));
+        Intent i = new Intent(context, Tick.class).setAction(TICK + "_BACKUP");
+        PendingIntent b = PendingIntent.getBroadcast(context, 7303, i, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        if (b != null) { m.cancel(b); b.cancel(); }
     }
 }
