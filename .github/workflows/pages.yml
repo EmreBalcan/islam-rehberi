@@ -1,10 +1,13 @@
-# dist/ klasörünü GitHub Pages'te yayınlar: https://emrebalcan.github.io/islam-rehberi/
+# Web sitesini (dist/) GitHub Pages'te yayınlar: https://emrebalcan.github.io/islam-rehberi/
+# İmza anahtarı gizli değişkenlerde varsa önce Android APK'yı derler ve
+# downloads/kuran-okuma.apk adresine koyar (QR kod ve indirme bağlantısı aynı kalır).
+# Anahtar yoksa repodaki mevcut APK yayınlanır.
 name: Web
 
 on:
   push:
     branches: [main]
-    paths: ['dist/**', '.github/workflows/pages.yml']
+    paths: ['dist/**', 'android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,11 +25,54 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      HAS_KEY: ${{ secrets.ISLAM_KEYSTORE_B64 != '' }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Android APK
+        env:
+          ISLAM_KEYSTORE_B64: ${{ secrets.ISLAM_KEYSTORE_B64 }}
+          ISLAM_KEYSTORE_PASSWORD: ${{ secrets.ISLAM_KEYSTORE_PASSWORD }}
+        run: |
+          npm ci
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          if [ "$HAS_KEY" = "true" ]; then
+            echo "$ISLAM_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/islam.p12"
+            export ISLAM_KEYSTORE_PATH="$RUNNER_TEMP/islam.p12"
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../dist/downloads/kuran-okuma.apk
+            ls -l ../dist/downloads/kuran-okuma.apk
+          else
+            echo "::warning::ISLAM_KEYSTORE_B64 gizli değişkeni yok: yalnızca derleme denetimi (debug) yapılıyor, APK yayınlanmıyor."
+            ./gradlew --no-daemon assembleDebug
+          fi
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: APK'yı indirilebilir dosya olarak da sakla
+        if: env.HAS_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kuran-okuma-apk
+          path: dist/downloads/kuran-okuma.apk
