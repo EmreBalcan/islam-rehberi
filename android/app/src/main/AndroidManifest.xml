@@ -47,6 +47,7 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".PrayerAlarmReceiver" android:exported="false" />
+        <receiver android:name=".PrayerStatus$Tick" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

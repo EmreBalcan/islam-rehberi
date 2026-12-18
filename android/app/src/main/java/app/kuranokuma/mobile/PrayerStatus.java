@@ -1,27 +1,36 @@
 package app.kuranokuma.mobile;
 
+import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
-import android.os.SystemClock;
-import android.view.View;
-import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
 /**
- * Bildirim çubuğundaki kalıcı "sıradaki vakte kalan süre" bildirimi.
- * Geri sayımı sistemin kendi sayacı (Chronometer) çizer: uygulama kapalıyken bile saniye saniye
- * doğrudur ve ön plan servisi gerekmez (servis sistem tarafından kapatılınca bildirim kayboluyordu).
- * Bildirim yalnızca vakit değişince (alarm), açılışta ve telefon yeniden başlayınca güncellenir.
+ * Bildirim çubuğundaki kalıcı "sıradaki vakte kalan süre" bildirimi (eski sade görünüm:
+ * "Öğle vaktine 2 saat 15 dk"). Saniye saymaz; dakikada bir yenilenir.
+ * Yenileme alarmı uyandırmayan (RTC) türdendir: ekran kapalıyken telefonu hiç uyandırmaz,
+ * ekran açılınca bekleyen yenileme hemen çalışır. Böylece pil tüketimi yok denecek kadar azdır.
  */
 public final class PrayerStatus {
     static final String CHANNEL = "prayer_status_v2";
     static final int ID = 41;
+    static final String TICK = "app.kuranokuma.mobile.PRAYER_TICK";
     private PrayerStatus() {}
+
+    /** Dakikalık yenileme alarmını alan alıcı. */
+    public static class Tick extends BroadcastReceiver {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (!PrayerTimes.prefs(context).getBoolean("enabled", false)) { cancel(context); return; }
+            PrayerTimes.Event next = PrayerTimes.next(context, System.currentTimeMillis() + 1000);
+            if (next != null) post(context, next);
+        }
+    }
 
     static void ensureChannel(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
@@ -36,39 +45,50 @@ public final class PrayerStatus {
     static void post(Context context, PrayerTimes.Event next) {
         ensureChannel(context);
         boolean all = "all".equals(PrayerTimes.prefs(context).getString("mode", "next"));
-        String label = "İmsak".equals(next.name) ? "Sabah (İmsak)" : next.name;
-        long base = SystemClock.elapsedRealtime() + (next.at - System.currentTimeMillis());
-
-        RemoteViews small = views(context, R.layout.prayer_status, label, next.time, base, null);
-        RemoteViews big = views(context, R.layout.prayer_status, label, next.time, base, all ? PrayerTimes.todayLine(context) : null);
+        String label = "İmsak".equals(next.name) ? "Sabah" : next.name;
+        long left = Math.max(0, next.at - System.currentTimeMillis());
+        long min = (left + 59999) / 60000;
+        String duration = min >= 60 ? (min / 60) + " saat " + (min % 60) + " dk" : min + " dk";
+        String title = label + " vaktine " + duration;
+        String text = all ? PrayerTimes.todayLine(context) : label + " · " + next.time;
 
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         PendingIntent open = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setContentTitle(label + " vakti · " + next.time)
-            .setContentText(all ? PrayerTimes.todayLine(context) : "Sıradaki vakte kalan süre")
-            .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
-            .setCustomContentView(small)
-            .setCustomBigContentView(big)
-            .setWhen(next.at).setShowWhen(false)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setShowWhen(false)
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(open);
         try { NotificationManagerCompat.from(context).notify(ID, b.build()); } catch (SecurityException ignored) {}
+
+        // Gösterilen dakika değiştiği an yeniden çiz (vakte kalan süreye hizalı).
+        long wait = left > 0 ? ((left - 1) % 60000) + 1 : 60000;
+        scheduleTick(context, System.currentTimeMillis() + wait);
     }
 
-    private static RemoteViews views(Context context, int layout, String label, String time, long base, String line) {
-        RemoteViews v = new RemoteViews(context.getPackageName(), layout);
-        v.setTextViewText(R.id.ps_title, label + " vaktine");
-        v.setTextViewText(R.id.ps_time, time);
-        v.setChronometer(R.id.ps_chrono, base, null, true);
-        if (Build.VERSION.SDK_INT >= 24) v.setChronometerCountDown(R.id.ps_chrono, true);
-        if (line != null) { v.setTextViewText(R.id.ps_all, line); v.setViewVisibility(R.id.ps_all, View.VISIBLE); }
-        else v.setViewVisibility(R.id.ps_all, View.GONE);
-        return v;
+    private static PendingIntent tickIntent(Context context) {
+        Intent i = new Intent(context, Tick.class).setAction(TICK);
+        return PendingIntent.getBroadcast(context, 7302, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    static void cancel(Context context) { NotificationManagerCompat.from(context).cancel(ID); }
+    private static void scheduleTick(Context context, long at) {
+        AlarmManager m = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (m == null) return;
+        PendingIntent pi = tickIntent(context);
+        try {
+            if (Build.VERSION.SDK_INT < 31 || m.canScheduleExactAlarms()) m.setExact(AlarmManager.RTC, at, pi);
+            else m.set(AlarmManager.RTC, at, pi);
+        } catch (SecurityException e) { m.set(AlarmManager.RTC, at, pi); }
+    }
+
+    static void cancel(Context context) {
+        NotificationManagerCompat.from(context).cancel(ID);
+        AlarmManager m = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (m != null) m.cancel(tickIntent(context));
+    }
 }
