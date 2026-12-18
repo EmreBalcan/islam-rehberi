@@ -31,8 +31,10 @@
         android:textColor="#FF5E6B5F"
         android:textSize="12sp" />
 
-    <View
+    <ImageView
         android:id="@+id/widget_rule"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
         android:layout_width="36dp"
         android:layout_height="1dp"
         android:layout_marginTop="8dp"
